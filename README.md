@@ -14,6 +14,20 @@ python3 -m unittest
 
 演示在临时数据库中执行正常决策、业务变更、退化决策与回滚。`diagnostics` 包含来源版本、过滤原因和排序证据。
 
+## 展前核片清单
+
+策展人把几部片的线索放进同一次请求，服务产出一张容量受限的核片清单（M7，详见 [请求与发布契约](docs/SPEC.md#展前核片清单) 与 [运行边界](docs/DEPTH.md#m7-核片清单边界)）：
+
+```sh
+PYTHONPATH=src python3 -m captionshelf.cli checklist sample_data/checklist_request.json
+curl -s http://127.0.0.1:18219/checklists \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer field-demo-local' \
+  -d @sample_data/checklist_request.json
+```
+
+清单先为每部合格的片保留一个主名额，再把剩余名额按证据分配给同名候选（每片可配 `same_name_extra_cap`），其余候选带原因保留在 `alternates`；线索之间独立计算，改一部片不影响其他片的入围资格。线索写明 `archive_no`（字幕档案号）时锁定该档案项，绝不拿别的包顶替。同一 `order_no` 馆藏换版后重试仍返回首次签发的原单，不新增核片单；`GET /checklists?order_no=...` 可取回原单。
+
 ## HTTP 服务
 
 ```sh
@@ -29,5 +43,5 @@ Compose 使用固定时钟的演示档案，端口只绑定本机。演示请求
 ## 连续操作
 
 `cli seed` 写入初始示例，`cli publish FILE` 发布增量，`cli versions` 查看切换历史。
-`cli playback FILE` 执行在线决策，`cli inspect FILE` 查看分模块证据，`cli rollback FILE` 恢复历史快照。
+`cli playback FILE` 执行在线决策，`cli checklist FILE` 编制多片展前核片清单（支持单号幂等重放），`cli inspect FILE` 查看分模块证据，`cli rollback FILE` 恢复历史快照。
 `FILE` 支持 `-` 作为标准输入。CLI 命令通过 `PYTHONPATH=src python3 -m captionshelf.cli` 调用。

@@ -1,0 +1,34 @@
+{
+  "order_no": "CL-DEMO-2026-001",
+  "at": 13000,
+  "capacity": 4,
+  "context": {
+    "language": "zh-hans",
+    "format": "srt",
+    "fps": 25,
+    "device": "dcp",
+    "max_drift_ms": 150
+  },
+  "policy": {
+    "same_name_extra_cap": 1,
+    "same_name_first": true,
+    "coverage_order": "request"
+  },
+  "films": [
+    {
+      "clue_id": "tidal-main",
+      "text": "Tidal ships exhibition",
+      "archive_no": "cap-27"
+    },
+    {
+      "clue_id": "tidal-loop",
+      "text": "Tidal ship loop",
+      "context": {"fps": 23.976, "max_drift_ms": 200}
+    },
+    {
+      "clue_id": "tidal-board",
+      "text": "Tidal ships audio board",
+      "context": {"language": "en"}
+    }
+  ]
+}

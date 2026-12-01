@@ -10,6 +10,9 @@ from .script_postings import service as recall
 from .usage_rights import service as gate
 from .sync_order import service as order
 from .playback_inventory import service as dispatch
+from .checklist.contracts import parse_checklist
+from .checklist.service import evaluate_checklist
+from .domain import CaptionRevision
 
 
 class PlaybackDesk:
@@ -84,6 +87,29 @@ class PlaybackDesk:
         fixed.clock = lambda: point
         replies = [fixed.decide(request, actor) for request in submitted]
         return {'results':replies,'reconciliation':dispatch.replay_summary(replies)}
+
+    def checklist(self, body, actor):
+        """Issue (or replay) the single pre-exhibition核片清单 for several clues.
+
+        The order number is the idempotency key: a retry with the same单号
+        returns the frozen original document even after the archive advances
+        to a new publication cursor.
+        """
+        parsed = parse_checklist(body)
+        existing = self.store.get_checklist_order(actor.key, parsed.order_no)
+        if existing is not None:
+            return existing
+        response = evaluate_checklist(body, actor, self.store, self.clock)
+        revision = CaptionRevision(response['cursor'], response['generation'],
+                                   response['edition_digest'])
+        stored, _created = self.store.save_checklist_order(
+            actor.key, parsed.order_no, revision, response, self.clock())
+        return stored
+
+    # Vocabulary aliases for the same persisted checklist workflow.
+    create_checklist = checklist
+    build_checklist_order = checklist
+    issue_checklist = checklist
 
     def diagnostics(self, raw, actor):
         if not actor.operator:

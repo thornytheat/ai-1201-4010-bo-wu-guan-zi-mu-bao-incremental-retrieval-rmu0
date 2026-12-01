@@ -23,29 +23,41 @@ class PlaybackAsset:
         return cls(asset,rights,medium,frames,drift)
 
 
-def issue(query, selection):
-    format_ = wording(query.playback_settings.get('format',''),'required caption format',32)
+def screen_record(query, record):
+    """Apply the manifest/format/sync gate to one ranked record.
+
+    Returns ``(candidate_dict, None)`` for a releasable package or
+    ``(None, reason_code)`` when it must be skipped.  Shared by the single
+    playback decision and the multi-film checklist so both workflows judge a
+    package by identical rules.
+    """
+    format_ = wording(query.playback_settings.get('format', ''), 'required caption format', 32)
     fps = query.playback_settings.get('fps')
     if fps is not None:
-        fps = number(fps,'playback frame rate',10,120)
-    sync_limit = integer(query.playback_settings.get('max_drift_ms',180),'maximum synchronization offset',0,2000)
+        fps = number(fps, 'playback frame rate', 10, 120)
+    sync_limit = integer(query.playback_settings.get('max_drift_ms', 180), 'maximum synchronization offset', 0, 2000)
+    try:
+        asset = PlaybackAsset.validate(record)
+    except InputError:
+        return None, 'incomplete-asset'
+    if format_ and asset.format != format_:
+        return None, 'unsupported-format'
+    if (fps and abs(fps-asset.frames_per_second) > .05) or abs(asset.offset_ms) > sync_limit:
+        return None, 'requires-timecode-resynchronisation'
+    return {'id': record.key, 'package': asset.package, 'license': asset.licence,
+            'license_until': record.until, 'format': asset.format, 'drift_ms': asset.offset_ms,
+            'fps': asset.frames_per_second}, None
+
+
+def issue(query, selection):
     candidates = []
     skipped = []
     for hit in selection.playback_packages:
-        try:
-            asset = PlaybackAsset.validate(hit.record)
-        except InputError:
-            skipped.append('incomplete-asset')
+        candidate, reason = screen_record(query, hit.record)
+        if candidate is None:
+            skipped.append(reason)
             continue
-        if format_ and asset.format != format_:
-            skipped.append('unsupported-format')
-            continue
-        if (fps and abs(fps-asset.frames_per_second) > .05) or abs(asset.offset_ms) > sync_limit:
-            skipped.append('requires-timecode-resynchronisation')
-            continue
-        candidates.append({'id':hit.record.key,'package':asset.package,'license':asset.licence,
-                           'license_until':hit.record.until,'format':asset.format,'drift_ms':asset.offset_ms,
-                           'fps':asset.frames_per_second})
+        candidates.append(candidate)
     if not candidates:
         return Instruction.manual('request-playback-copy-verification', exclusions=sorted(set(skipped)))
     return Instruction('release-caption-package', tuple(candidates), ('confirm-language-on-preview',),

@@ -27,6 +27,11 @@ class RightsRegister:
                     actor TEXT NOT NULL, session TEXT NOT NULL, cursor INTEGER NOT NULL,
                     turn INTEGER NOT NULL, visibility TEXT NOT NULL, anchor TEXT NOT NULL,
                     PRIMARY KEY(actor, session));
+                CREATE TABLE IF NOT EXISTS checklist_orders (
+                    actor TEXT NOT NULL, order_no TEXT NOT NULL,
+                    cursor INTEGER NOT NULL, generation INTEGER NOT NULL,
+                    digest TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL,
+                    PRIMARY KEY(actor, order_no));
             ''')
 
     @contextmanager
@@ -145,3 +150,43 @@ class RightsRegister:
                           (excluded.cursor = conversations.cursor AND excluded.turn > conversations.turn)''',
                            (actor, session, subtitle_release.cursor, turn, visibility, anchor))
         return json.loads(payload)
+
+    def get_checklist_order(self, actor_key, order_no):
+        """Return the originally issued checklist document for an order number.
+
+        The document is frozen at first issuance and is independent of the
+        current publication cursor, so retrying the same单号 after a
+        collection re-version returns the original核片单.
+        """
+        with self.connect() as db:
+            row = db.execute('SELECT body FROM checklist_orders WHERE actor=? AND order_no=?',
+                             (actor_key, order_no)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def save_checklist_order(self, actor_key, order_no, revision, response, created_at):
+        """Get-or-create a checklist order inside one immediate transaction.
+
+        Returns ``(document, created)``.  A concurrent or repeated retry with
+        the same ``(actor_key, order_no)`` keeps the first document; no second
+        checklist order is ever created.
+        """
+        payload = canonical(response)
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            existing = db.execute('SELECT body FROM checklist_orders WHERE actor=? AND order_no=?',
+                                  (actor_key, order_no)).fetchone()
+            if existing:
+                return json.loads(existing[0]), False
+            db.execute('''INSERT INTO checklist_orders
+                (actor, order_no, cursor, generation, digest, body, created_at)
+                VALUES (?,?,?,?,?,?,?)''',
+                (actor_key, order_no, revision.cursor, revision.generation,
+                 revision.digest, payload, created_at))
+        return json.loads(payload), True
+
+    def checklist_order_count(self, actor_key=None):
+        with self.connect() as db:
+            if actor_key is None:
+                return db.execute('SELECT COUNT(*) FROM checklist_orders').fetchone()[0]
+            return db.execute('SELECT COUNT(*) FROM checklist_orders WHERE actor=?',
+                              (actor_key,)).fetchone()[0]

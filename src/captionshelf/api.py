@@ -1,6 +1,6 @@
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 import argparse
 import hmac
 import json
@@ -12,8 +12,14 @@ from .engine import PlaybackDesk, fixture_at, sample_actor
 
 
 ENDPOINT = '/playback'
-ROUTES = {'GET':['/healthz','/routes','/versions'],
-          'POST':[ENDPOINT, ENDPOINT+'/batch', ENDPOINT+'/inspect','/publications','/rollback']}
+CHECKLIST_ENDPOINTS = ('/checklists', '/checklist', ENDPOINT + '/checklist',
+                       '/film-checklists', '/film-checklist',
+                       '/verification-lists', '/verification')
+CHECKLIST_GET_PREFIXES = ('/checklists', '/checklist/', '/film-checklists',
+                          '/film-checklist/', '/verification-lists', '/verification/')
+ROUTES = {'GET':['/healthz','/routes','/versions','/checklists','/verification-lists'],
+          'POST':[ENDPOINT, ENDPOINT+'/batch', ENDPOINT+'/inspect','/publications','/rollback',
+                  *CHECKLIST_ENDPOINTS]}
 
 
 def credentials(settings, demo):
@@ -71,6 +77,25 @@ def handler_for(engine, accounts):
                     self.reply(HTTPStatus.OK,{'versions':engine.store.timeline()})
                 else:
                     self.reply(HTTPStatus.FORBIDDEN,{'error':'operator credentials required'})
+            elif (address in ('/checklists', '/film-checklists', '/verification-lists')
+                  or any(address.startswith(prefix) for prefix in CHECKLIST_GET_PREFIXES)):
+                caller = self.actor()
+                if caller is None:
+                    self.reply(HTTPStatus.UNAUTHORIZED,{'error':'reader credentials required'})
+                    return
+                parsed = urlsplit(self.path)
+                order_no = parse_qs(parsed.query).get('order_no', [''])[0]
+                if not order_no:
+                    prefix = next((p for p in CHECKLIST_GET_PREFIXES if address.startswith(p)), '')
+                    order_no = address[len(prefix):].strip('/') if prefix else ''
+                if not order_no:
+                    self.reply(HTTPStatus.BAD_REQUEST,{'error':'order_no required'})
+                    return
+                document = engine.store.get_checklist_order(caller.key, order_no)
+                if document is None:
+                    self.reply(HTTPStatus.NOT_FOUND,{'error':'checklist order not found'})
+                else:
+                    self.reply(HTTPStatus.OK,document)
             else:
                 self.reply(HTTPStatus.NOT_FOUND,{'error':'route not found'})
 
@@ -102,6 +127,8 @@ def handler_for(engine, accounts):
                 services = {ENDPOINT:lambda:engine.decide(body,caller), ENDPOINT+'/batch':lambda:engine.batch(body,caller),
                             ENDPOINT+'/inspect':lambda:engine.diagnostics(body,caller),
                             '/publications':lambda:engine.publish(body), '/rollback':lambda:engine.rollback(body)}
+                for checklist_route in CHECKLIST_ENDPOINTS:
+                    services[checklist_route] = lambda: engine.checklist(body,caller)
                 answer = services[address]()
                 code = HTTPStatus.CREATED if address=='/publications' else HTTPStatus.OK
                 self.reply(code,answer)

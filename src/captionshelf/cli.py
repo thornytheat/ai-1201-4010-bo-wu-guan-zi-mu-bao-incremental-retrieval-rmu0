@@ -43,6 +43,7 @@ class Console:
         seed.set_defaults(action=self.seed)
         self.commands.add_parser('versions').set_defaults(action=self.timeline)
         for command,target,audience in [('playback','decide',True),('batch','batch',True),
+                                        ('checklist','checklist',True),
                                         ('inspect','diagnostics',True),('publish','publish',False),('rollback','rollback',False)]:
             subcommand = self.commands.add_parser(command)
             subcommand.add_argument('input',help='path to JSON or - for stdin')
