@@ -1,0 +1,246 @@
+{
+  "actor": "caption-desk",
+  "roles": [
+    "media-archive"
+  ],
+  "clock": 12000,
+  "effective": 9600,
+  "request": {
+    "text": "tidal ships",
+    "context": {
+      "language": "zh-hans",
+      "format": "srt",
+      "fps": 25,
+      "device": "dcp",
+      "max_drift_ms": 150
+    },
+    "limit": 4
+  },
+  "initial": {
+    "records": [
+      {
+        "id": "cap-27",
+        "label": "Tidal ships exhibition",
+        "group": "master",
+        "text": "Tidal ships exhibition",
+        "tags": [
+          "closed caption"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "language": "zh-hans",
+          "program": "tidal ships",
+          "asset_ref": "ST-27-S",
+          "license_ref": "MUS-23-C",
+          "container": "srt",
+          "fps": 25,
+          "drift_ms": 22,
+          "devices": [
+            "dcp"
+          ],
+          "quality": 0.89,
+          "checks": 12
+        }
+      },
+      {
+        "id": "cap-40",
+        "label": "Tidal ship loop",
+        "group": "backup",
+        "text": "Tidal ship loop",
+        "tags": [
+          "closed caption"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "language": "zh-hans",
+          "program": "tidal ship loop",
+          "asset_ref": "ST-40-S",
+          "license_ref": "MUS-14-D",
+          "container": "srt",
+          "fps": 23.976,
+          "drift_ms": 200,
+          "devices": [
+            "dcp"
+          ],
+          "quality": 0.6
+        }
+      },
+      {
+        "id": "cap-55",
+        "label": "Tidal ships audio board",
+        "group": "caption",
+        "text": "Tidal ships audio board",
+        "tags": [],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "language": "en",
+          "program": "tidal ships",
+          "asset_ref": "ST-55-S",
+          "license_ref": "MUS-14-B",
+          "container": "srt",
+          "fps": 25,
+          "drift_ms": 16,
+          "devices": [
+            "dcp"
+          ]
+        }
+      },
+      {
+        "id": "cap-61",
+        "label": "Tidal ships rights review",
+        "group": "unreleased",
+        "text": "Tidal ships rights review",
+        "tags": [],
+        "roles": [
+          "lawyer"
+        ],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "language": "zh-hans",
+          "program": "tidal ships",
+          "asset_ref": "ST-61-S",
+          "license_ref": "MUS-11-H",
+          "container": "srt",
+          "fps": 25,
+          "drift_ms": 10,
+          "devices": [
+            "dcp"
+          ]
+        }
+      },
+      {
+        "id": "scheduled-replacement",
+        "label": "Tidal ships exhibition",
+        "group": "master",
+        "text": "Tidal ships exhibition",
+        "tags": [
+          "closed caption"
+        ],
+        "roles": [],
+        "begin": 12060,
+        "until": 21600,
+        "updated": 12060,
+        "meta": {
+          "language": "zh-hans",
+          "program": "tidal ships",
+          "asset_ref": "ST-27-S",
+          "license_ref": "MUS-23-C",
+          "container": "srt",
+          "fps": 25,
+          "drift_ms": 22,
+          "devices": [
+            "dcp"
+          ],
+          "quality": 0.89,
+          "checks": 12
+        }
+      },
+      {
+        "id": "invalid-record",
+        "label": "",
+        "group": "master",
+        "text": "Tidal ships exhibition",
+        "tags": [
+          "closed caption"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "language": "zh-hans",
+          "program": "tidal ships",
+          "asset_ref": "ST-27-S",
+          "license_ref": "MUS-23-C",
+          "container": "srt",
+          "fps": 25,
+          "drift_ms": 22,
+          "devices": [
+            "dcp"
+          ],
+          "quality": 0.89,
+          "checks": 12
+        }
+      }
+    ],
+    "rules": [],
+    "signals": [],
+    "campaigns": [],
+    "exposures": [],
+    "config": {}
+  },
+  "incident": {
+    "effective": 11000,
+    "expected_cursor": 1,
+    "patch": {
+      "changes": [
+        {
+          "action": "withdraw",
+          "id": "cap-27",
+          "at": 11000
+        },
+        {
+          "action": "upsert",
+          "id": "cap-27",
+          "at": 10900,
+          "record": {
+            "id": "cap-27",
+            "label": "Tidal ships exhibition",
+            "group": "master",
+            "text": "Tidal ships exhibition",
+            "tags": [
+              "closed caption"
+            ],
+            "roles": [],
+            "begin": 9600,
+            "until": 21600,
+            "updated": 9950,
+            "meta": {
+              "language": "zh-hans",
+              "program": "tidal ships",
+              "asset_ref": "ST-27-S",
+              "license_ref": "MUS-23-C",
+              "container": "srt",
+              "fps": 25,
+              "drift_ms": 22,
+              "devices": [
+                "dcp"
+              ],
+              "quality": 0.89,
+              "checks": 12
+            }
+          }
+        },
+        {
+          "action": "error",
+          "id": "malformed",
+          "at": 11000
+        }
+      ],
+      "holds": [
+        {
+          "id": "*",
+          "begin": 10900,
+          "until": 12600,
+          "reason": "scheduled rights review"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "normal": "release-caption-package",
+    "degraded": "manual-review",
+    "first": "cap-27"
+  }
+}
